@@ -3,9 +3,10 @@ package server
 import (
 	"context"
 	"fmt"
-	"log"
+	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"strconv"
 	"time"
 
@@ -40,7 +41,8 @@ type Server struct {
 func NewServer(c *config.Config) *Server {
 	port, err := strconv.Atoi(c.Server.Port)
 	if err != nil {
-		log.Fatalf("error handling JSON marshal. Err: %v", err)
+		slog.Error("invalid server port", "port", c.Server.Port, "err", err)
+		os.Exit(1)
 	}
 
 	kc := kiteconnect.New(c.Kite.API_KEY)
@@ -63,9 +65,6 @@ func NewServer(c *config.Config) *Server {
 		IdleTimeout:  time.Minute,
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 30 * time.Second,
-		ConnContext: func(ctx context.Context, c net.Conn) context.Context {
-			return context.WithValue(ctx, "remoteAddr", c.RemoteAddr().String())
-		},
 		BaseContext: func(l net.Listener) context.Context {
 			return NewServer.ctx
 		},

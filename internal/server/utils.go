@@ -2,8 +2,8 @@ package server
 
 import (
 	"context"
-	"encoding/json"
-	"log"
+	"encoding/json/v2"
+	"log/slog"
 	"net/http"
 	"os/signal"
 	"syscall"
@@ -18,54 +18,47 @@ type Response struct {
 	Error string      `json:"error,omitempty"`
 }
 
-// Gracefull Teriminate Server
+// GracefulShutdown stops the HTTP server and closes the database.
 func GracefulShutdown(server *Server, done chan bool, c *config.Config) {
-	// Create context that listens for the interrupt signal from the OS.
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	// Listen for the interrupt signal.
 	<-ctx.Done()
 
-	log.Println("shutting down gracefully, press Ctrl+C again to force")
-	stop() // Allow Ctrl+C to force shutdown
+	slog.Info("shutting down gracefully, press Ctrl+C again to force")
+	stop()
 
-	// The context is used to inform the server it has 5 seconds to finish
-	// the request it is currently handling
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := server.HttpServer.Shutdown(ctx); err != nil {
-		log.Printf("Server forced to shutdown with error: %v", err)
+		slog.Error("server forced to shutdown", "err", err)
 	}
 
-	// Close DB Connection
-	err := server.Store.Close()
-	if err != nil {
-		log.Printf("Server forced to shutdown with error: %v", err)
+	if err := server.Store.Close(); err != nil {
+		slog.Error("server forced to shutdown", "err", err)
 	}
 
-	log.Println("Server Down 🔴")
+	slog.Info("server down")
 
-	// Notify the main goroutine that the shutdown is complete
 	done <- true
 }
 
-// sendJSONResp sends data and error as a JSON HTTP response.
+// SendJSONResp sends data and error as a JSON HTTP response.
 func SendJSONResp(data any, err error, code int, w http.ResponseWriter) {
 	var errMsg string
 	if err != nil {
 		errMsg = err.Error()
 	}
-	resp := Response{
+	writeJSON(w, code, Response{
 		Data:  data,
 		Error: errMsg,
-	}
-	r, errJSON := json.Marshal(resp)
-	if errJSON != nil {
-		log.Printf("error marshalling response: %v", errJSON)
-		return
-	}
+	})
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(code)
-	w.Write(r)
+	if err := json.MarshalWrite(w, v); err != nil {
+		slog.Error("error marshalling response", "err", err)
+	}
 }

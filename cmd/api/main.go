@@ -2,18 +2,19 @@ package main
 
 import (
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
-
-	"friction-trading/internal/server"
+	"os"
 
 	"friction-trading/internal/config"
+	"friction-trading/internal/server"
 )
 
 func main() {
 	configLoaded, err := config.LoadConfig("")
 	if err != nil {
-		log.Fatalf("Err :- Failed to Load Config %v", err)
+		slog.Error("failed to load config", "err", err)
+		os.Exit(1)
 	}
 
 	newServer := server.NewServer(configLoaded)
@@ -31,5 +32,5 @@ func main() {
 
 	// Wait for the graceful shutdown to complete
 	<-done
-	log.Println("Graceful shutdown complete.")
+	slog.Info("graceful shutdown complete")
 }

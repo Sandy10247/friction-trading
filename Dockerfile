@@ -1,4 +1,4 @@
-FROM golang:1.24.4-alpine AS build
+FROM golang:1.27-alpine AS build
 
 WORKDIR /app
 
@@ -7,6 +7,7 @@ RUN go mod download
 
 COPY . .
 
+ENV GOEXPERIMENT=jsonv2
 RUN go build -o main cmd/api/main.go
 
 FROM alpine:3.20.1 AS prod
