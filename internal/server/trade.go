@@ -2,10 +2,9 @@
 package server
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"strconv"
@@ -289,7 +288,7 @@ func (s *Server) fetchAllInstruments(w http.ResponseWriter, r *http.Request) {
 	// Truncate Existing Table with rows
 	if count > 0 {
 		if _, err = s.Store.TruncateInstrument(r.Context()); err != nil && ErrNoRowsFound.Error() != err.Error() {
-			log.Printf("Error Truncate Instrument :- %v\n", err)
+			slog.Error("error truncating instruments", "err", err)
 			http.Error(w, "Error Truncate Instrument", http.StatusBadRequest)
 			return
 		}
@@ -317,7 +316,7 @@ func (s *Server) fetchAllInstruments(w http.ResponseWriter, r *http.Request) {
 
 		_, err := s.Store.InsertInstrument(r.Context(), insertInstrumentParam)
 		if err != nil {
-			log.Printf("Error InsertInstrument :- %v,\nInstrument :- %#v\n", err, insertInstrumentParam)
+			slog.Error("error inserting instrument", "err", err, "instrument", insertInstrumentParam)
 			http.Error(w, "Error InsertInstrument to DB", http.StatusBadRequest)
 			return
 		}
@@ -348,20 +347,12 @@ func (s *Server) searchSymbol(w http.ResponseWriter, r *http.Request) {
 	// Make the DB hit for Results
 	results, err := s.Store.SearchSymbol(r.Context(), finalSearchTerm)
 	if err != nil {
-		log.Printf("Error searchMarket :- %v\n", err)
+		slog.Error("error searching market", "err", err)
 		http.Error(w, "Error searchMarket ", http.StatusInternalServerError)
 		return
 	}
 
-	// Send the Response
-	resp := map[string][]*database.Instrument{}
-	resp["results"] = results
-
-	jsonResp, err := json.Marshal(resp)
-	if err != nil {
-		log.Printf("error handling JSON marshal. Err: %v\n", err)
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-	_, _ = w.Write(jsonResp)
+	writeJSON(w, http.StatusOK, map[string][]*database.Instrument{
+		"results": results,
+	})
 }

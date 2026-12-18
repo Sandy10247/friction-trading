@@ -1,7 +1,7 @@
 package server
 
 import (
-	"log"
+	"log/slog"
 	"net/http"
 )
 
@@ -10,7 +10,7 @@ func (s *Server) profileHandler(w http.ResponseWriter, r *http.Request) {
 	userPortfolio, err := s.KiteClient.GetHoldings()
 	if err != nil {
 		// send error response
-		log.Printf("Error fetching user userPortfolio. Err: %v\n", err)
+		slog.Error("error fetching user portfolio", "err", err)
 		http.Error(w, "Error fetching user userPortfolio", http.StatusInternalServerError)
 		return
 	}
@@ -18,7 +18,7 @@ func (s *Server) profileHandler(w http.ResponseWriter, r *http.Request) {
 	userPositions, err := s.KiteClient.GetPositions()
 	if err != nil {
 		// send error response
-		log.Printf("Error fetching user userPositions. Err: %v\n", err)
+		slog.Error("error fetching user positions", "err", err)
 		http.Error(w, "Error fetching user userPositions", http.StatusInternalServerError)
 		return
 	}
@@ -26,7 +26,7 @@ func (s *Server) profileHandler(w http.ResponseWriter, r *http.Request) {
 	userMargins, err := s.KiteClient.GetUserMargins()
 	if err != nil {
 		// send error response
-		log.Printf("Error fetching user userMargins. Err: %v\n", err)
+		slog.Error("error fetching user margins", "err", err)
 		http.Error(w, "Error fetching user userMargins", http.StatusInternalServerError)
 		return
 	}
@@ -34,7 +34,7 @@ func (s *Server) profileHandler(w http.ResponseWriter, r *http.Request) {
 	userProfile, err := s.KiteClient.GetUserProfile()
 	if err != nil {
 		// send error response
-		log.Printf("Error fetching user GetUserProfile. Err: %v\n", err)
+		slog.Error("error fetching user profile", "err", err)
 		http.Error(w, "Error fetching user GetUserProfile", http.StatusInternalServerError)
 		return
 	}
