@@ -1,5 +1,7 @@
 # Simple Makefile for a Go project
 
+export GOEXPERIMENT=jsonv2
+
 # Build the application
 all: build test
 
@@ -35,7 +37,7 @@ docker-down:
 # Test the application
 test:
 	@echo "Testing..."
-	@go test ./... -v
+	@GOEXPERIMENT=jsonv2 go test ./... -v
 
 # Integrations Tests for the application
 vitest:
