@@ -2,55 +2,59 @@ package config
 
 import (
 	"fmt"
-	"log"
 	"os"
 
-	"github.com/huml-lang/go-huml"
+	"github.com/joho/godotenv"
 )
 
-// Hold All Env Variable
+// Config holds process configuration loaded from the environment.
 type Config struct {
 	Server struct {
-		Port string `huml:"PORT"`
-		Env  string `huml:"ENV"`
-	} `huml:"server"`
+		Port string
+		Env  string
+	}
 
 	Database struct {
-		Host     string `huml:"HOST"`
-		Port     string `huml:"PORT"`
-		DB       string `huml:"DB"`
-		Username string `huml:"USERNAME"`
-		Password string `huml:"PASSWORD"`
-		Schema   string `huml:"SCHEMA"`
-		SSLMode  string `huml:"SSLMODE"`
-	} `huml:"databasee"`
+		Host     string
+		Port     string
+		DB       string
+		Username string
+		Password string
+		Schema   string
+		SSLMode  string
+	}
 
 	Kite struct {
-		API_KEY    string `huml:"API_KEY"`
-		API_SECRET string `huml:"API_SECRET"`
-		Token      string `huml:"Token"`
-	} `huml:"kite"`
+		API_KEY    string
+		API_SECRET string
+		Token      string
+	}
 }
 
-// Load Config
-func LoadConfig(env string) (*Config, error) {
-	if env == "" {
-		env = "local"
+// LoadConfig reads .env when present, then reads configuration from the environment.
+// Existing environment variables take precedence over values in .env.
+func LoadConfig() (*Config, error) {
+	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
+		return nil, fmt.Errorf("load .env: %w", err)
 	}
 
-	// Read File data
-	file := fmt.Sprintf("%v.huml", env)
-	b, err := os.ReadFile(file)
-	if err != nil {
-		return nil, fmt.Errorf("Error :- failed to read file")
+	c := &Config{}
+	c.Server.Port = os.Getenv("SERVER_PORT")
+	c.Server.Env = os.Getenv("SERVER_ENV")
+	c.Database.Host = os.Getenv("DATABASE_HOST")
+	c.Database.Port = os.Getenv("DATABASE_PORT")
+	c.Database.DB = os.Getenv("DATABASE_DB")
+	c.Database.Username = os.Getenv("DATABASE_USERNAME")
+	c.Database.Password = os.Getenv("DATABASE_PASSWORD")
+	c.Database.Schema = os.Getenv("DATABASE_SCHEMA")
+	c.Database.SSLMode = os.Getenv("DATABASE_SSLMODE")
+	c.Kite.API_KEY = os.Getenv("KITE_API_KEY")
+	c.Kite.API_SECRET = os.Getenv("KITE_API_SECRET")
+	c.Kite.Token = os.Getenv("KITE_TOKEN")
+
+	if c.Server.Port == "" {
+		return nil, fmt.Errorf("missing required environment variable SERVER_PORT")
 	}
 
-	var c Config
-	err = huml.Unmarshal(b, &c)
-	if err != nil {
-		log.Fatalf("Failed to umarshall :- %v\n", err)
-		return nil, fmt.Errorf("Error :- Failed to umarshall :- %v", err)
-	}
-
-	return &c, nil
+	return c, nil
 }

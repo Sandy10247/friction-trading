@@ -11,7 +11,7 @@ import (
 )
 
 func main() {
-	configLoaded, err := config.LoadConfig("")
+	configLoaded, err := config.LoadConfig()
 	if err != nil {
 		log.Fatalf("Err :- Failed to Load Config %v", err)
 	}
